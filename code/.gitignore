@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.terraform/
+*.tfplan
+.env
+deploy/terraform/local/.helm/

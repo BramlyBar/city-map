@@ -9,3 +9,11 @@ output "api_url" {
 output "tiles_url" {
   value = "http://localhost:8080/tiles"
 }
+
+output "grafana_url" {
+  value = "http://localhost:8080/grafana"
+}
+
+output "prometheus_url" {
+  value = "http://localhost:8080/prometheus"
+}

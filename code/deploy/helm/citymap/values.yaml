@@ -14,6 +14,12 @@ images:
   redis:
     repository: redis
     tag: "7.4.6-alpine"
+  postgresExporter:
+    repository: prometheuscommunity/postgres-exporter
+    tag: "v0.17.1"
+  redisExporter:
+    repository: oliver006/redis_exporter
+    tag: "v1.70.0-alpine"
   pullPolicy: IfNotPresent
 
 secrets:
@@ -24,6 +30,7 @@ secrets:
 api:
   replicas: 2
   port: 3000
+  metricsPort: 9091
   env:
     SUMMARY_CACHE_TTL: "120"
     FEATURES_CACHE_TTL: "60"

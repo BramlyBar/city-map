@@ -28,6 +28,10 @@ spec:
       labels:
         app.kubernetes.io/name: api
         {{- include "citymap.labels" . | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.api.metricsPort }}"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: api
@@ -36,9 +40,13 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.api.port }}
+            - name: metrics
+              containerPort: {{ .Values.api.metricsPort }}
           env:
             - name: PORT
               value: "{{ .Values.api.port }}"
+            - name: METRICS_PORT
+              value: "{{ .Values.api.metricsPort }}"
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:

@@ -1,17 +1,26 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
 import { config } from '../config';
+import { MetricsService } from '../metrics/metrics.service';
 
 @Injectable()
 export class CacheService implements OnModuleDestroy {
   private readonly logger = new Logger(CacheService.name);
   private readonly redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 2 });
 
+  constructor(private readonly metrics: MetricsService) {}
+
   async get<T>(key: string): Promise<T | undefined> {
     try {
       const raw = await this.redis.get(key);
-      return raw === null ? undefined : (JSON.parse(raw) as T);
+      if (raw === null) {
+        this.metrics.recordCacheOp(key, 'miss');
+        return undefined;
+      }
+      this.metrics.recordCacheOp(key, 'hit');
+      return JSON.parse(raw) as T;
     } catch (err) {
+      this.metrics.recordCacheOp(key, 'error');
       this.logger.warn(`cache read failed for ${key}: ${(err as Error).message}`);
       return undefined;
     }

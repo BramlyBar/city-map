@@ -12,8 +12,10 @@ tiles/               Martin tile server configuration
 db/                  PostGIS image, schema migrations, deterministic seed
 deploy/helm/citymap  Helm chart for the whole platform
 deploy/terraform/
-  local/             deploys the chart and ingress-nginx to the local k3d cluster
+  local/             deploys the chart, ingress-nginx and observability to local k3d
   aws-production/    production module for AWS (tested with mock providers)
+observability/       Prometheus alert rules, Grafana dashboard as code, and docs
+scripts/             reproduce and end-to-end verification helper scripts
 traffic/             k6 traffic generator (uses the SDK)
 docker-compose.yml   quick run without Kubernetes (development only)
 ```
@@ -27,12 +29,16 @@ make cluster      # k3d cluster "citymap"; ingress on http://localhost:8080, API
 make deploy       # builds images, imports them into k3d, terraform apply in deploy/terraform/local
 make seed         # loads the seed data (about 10 s; safe to re-run)
 make status       # pods, autoscaler, jobs
+make verify       # end-to-end check of endpoints, alerts, Prometheus and Grafana
+make reproduce    # clean rebuild of cluster, deploy and seed from scratch
 ```
 
 | URL | |
 |---|---|
 | `http://localhost:8080/api/health` | API |
 | `http://localhost:8080/tiles/catalog` | Tile catalog |
+| `http://localhost:8080/grafana/` | Grafana dashboard ([observability/README.md](observability/README.md)) |
+| `http://localhost:8080/prometheus` | Prometheus targets & alert rules |
 
 ### Local credentials
 

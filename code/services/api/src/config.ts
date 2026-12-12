@@ -14,6 +14,7 @@ function required(name: string): string {
 
 export const config = {
   port: int('PORT', 3000),
+  metricsPort: int('METRICS_PORT', 9091),
   databaseUrl: required('DATABASE_URL'),
   dbPoolMax: int('DB_POOL_MAX', 20),
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',

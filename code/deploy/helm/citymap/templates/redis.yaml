@@ -25,6 +25,10 @@ spec:
       labels:
         app.kubernetes.io/name: redis
         {{- include "citymap.labels" . | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9121"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: redis
@@ -39,3 +43,20 @@ spec:
               command: ["redis-cli", "ping"]
             periodSeconds: 5
           resources: {{- toYaml .Values.redis.resources | nindent 12 }}
+        # Lightweight sidecar exposing Redis memory, hit/miss, and eviction metrics on :9121 for Prometheus.
+        - name: redis-exporter
+          image: {{ include "citymap.image" .Values.images.redisExporter }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: metrics
+              containerPort: 9121
+          env:
+            - name: REDIS_ADDR
+              value: "redis://127.0.0.1:6379"
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

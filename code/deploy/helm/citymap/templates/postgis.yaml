@@ -66,6 +66,7 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+        # Lightweight sidecar exposing PostgreSQL connection, lock, and cache metrics on :9187 for Prometheus.
         - name: postgres-exporter
           image: {{ include "citymap.image" .Values.images.postgresExporter }}
           imagePullPolicy: {{ .Values.images.pullPolicy }}

@@ -9,6 +9,7 @@
 #   ./scripts/verify.sh --wait-scrape   # wait 18s after sample requests before checking Prometheus
 set -euo pipefail
 
+# ANSI color helpers (set NO_COLOR=1 when piping output to plain-text logs).
 if [[ -z "${NO_COLOR:-}" ]]; then
   YELLOW=$'\033[1;33m'
   GREEN=$'\033[1;32m'
@@ -22,11 +23,13 @@ header() { echo -e "\n${YELLOW}=== $* ===${RESET}"; }
 pass()   { echo -e "${GREEN}PASS${RESET}  $*"; }
 fail()   { echo -e "${RED}FAIL${RESET}  $*" >&2; }
 
+# Print the exact failing line and command if any assertion exits non-zero.
 trap 'fail "verify.sh failed at line ${LINENO}: ${BASH_COMMAND}"' ERR
 
 BASE_URL="${BASE_URL:-http://localhost:8080}"
 WAIT_SCRAPE="${1:-}"
 
+# Capture curl outputs in variables before grepping to avoid SIGPIPE (exit 141) under `set -o pipefail`.
 header "A. Pods & core endpoints (seed, routing, metrics isolation)"
 kubectl -n citymap get pods,hpa -o wide
 kubectl -n monitoring get pods -o wide
@@ -62,6 +65,7 @@ TILES=$(curl -sf "${BASE_URL}/tiles/catalog")
 echo "${TILES}" | grep -q '"parcels"'
 pass "GET /tiles/catalog"
 
+# Internal Prometheus metrics run on port 9091 only; public /api/metrics must return 404.
 METRICS_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/api/metrics")
 if [[ "${METRICS_STATUS}" != "404" ]]; then
   fail "GET /api/metrics returned HTTP ${METRICS_STATUS} (expected 404)"
@@ -69,18 +73,21 @@ if [[ "${METRICS_STATUS}" != "404" ]]; then
 fi
 pass "GET /api/metrics -> HTTP ${METRICS_STATUS} (isolated from public ingress)"
 
+# Validate alert rule YAML syntax and PromQL expressions directly inside the Prometheus container.
 header "B. Validate Prometheus alert rules (promtool)"
 PROM_POD=$(kubectl -n monitoring get pod -l app.kubernetes.io/name=prometheus -o jsonpath='{.items[0].metadata.name}')
 PROMTOOL_OUT=$(kubectl -n monitoring exec "${PROM_POD}" -- promtool check rules /etc/prometheus/citymap-alerts.yaml)
 echo "${PROMTOOL_OUT}"
 pass "promtool alert rule validation succeeded"
 
+# Prometheus scrapes every 15s; waiting 18s guarantees the sample requests above appear in TSDB.
 if [[ "${WAIT_SCRAPE}" == "--wait-scrape" ]]; then
   echo ""
   echo "Waiting 18s for Prometheus scrape cycle..."
   sleep 18
 fi
 
+# Verify all 6 scrape targets are UP, all 5 alert rules evaluate cleanly, and every dashboard metric has live data.
 header "C. Prometheus targets, loaded alert rules, and live metrics"
 curl -sf "${BASE_URL}/prometheus/api/v1/targets" | python3 -c '
 import json, os, sys

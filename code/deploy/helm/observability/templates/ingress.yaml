@@ -1,3 +1,5 @@
+# Local k3d convenience ingresses for Grafana (/grafana) and Prometheus (/prometheus).
+# In production, observability UIs must stay internal-only (VPN / private ALB), never exposed via public CloudFront.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

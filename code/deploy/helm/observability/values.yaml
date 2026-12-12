@@ -1,3 +1,4 @@
+# Pinned open-source images for local self-hosted observability (no SaaS dependencies).
 images:
   prometheus:
     repository: prom/prometheus
@@ -10,6 +11,7 @@ images:
 ingress:
   className: nginx
 
+# Sized lightly so observability leaves headroom for x10/x50 k6 load tests on a laptop.
 prometheus:
   resources:
     requests:
@@ -28,5 +30,6 @@ grafana:
       cpu: 300m
       memory: 256Mi
 
+# Injected by deploy/terraform/local/main.tf from code/observability/ (single source of truth).
 alertsYaml: ""
 dashboardJson: ""

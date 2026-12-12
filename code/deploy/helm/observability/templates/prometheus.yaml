@@ -1,3 +1,4 @@
+# Read-only RBAC so Prometheus can auto-discover annotated pods across namespaces (citymap, ingress-nginx).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -41,6 +42,9 @@ data:
         metrics_path: /prometheus/metrics
         static_configs:
           - targets: ["localhost:9090"]
+      # Auto-discover any pod annotated with prometheus.io/scrape="true".
+      # Replaces __address__ with <pod_ip>:<annotated_port> (Prometheus natively deduplicates
+      # multi-container pods that resolve to the same target labelset, avoiding RE2 backreferences).
       - job_name: kubernetes-pods
         kubernetes_sd_configs:
           - role: pod
@@ -95,6 +99,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: prometheus
+      # Checksums force a rolling restart whenever alert rules or chart templates change.
       annotations:
         checksum/alerts: {{ .Values.alertsYaml | sha256sum }}
         checksum/chart: {{ .Values.chartChecksum | default "" | quote }}

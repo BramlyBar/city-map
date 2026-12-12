@@ -11,9 +11,11 @@ output "tiles_url" {
 }
 
 output "grafana_url" {
-  value = "http://localhost:8080/grafana"
+  description = "Local Grafana UI URL (opens directly on CityMap Reliability Overview)."
+  value       = "http://localhost:8080/grafana"
 }
 
 output "prometheus_url" {
-  value = "http://localhost:8080/prometheus"
+  description = "Local Prometheus UI URL (targets, PromQL explorer, and alert rules)."
+  value       = "http://localhost:8080/prometheus"
 }

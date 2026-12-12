@@ -43,6 +43,7 @@ spec:
               command: ["redis-cli", "ping"]
             periodSeconds: 5
           resources: {{- toYaml .Values.redis.resources | nindent 12 }}
+        # Lightweight sidecar exposing Redis memory, hit/miss, and eviction metrics on :9121 for Prometheus.
         - name: redis-exporter
           image: {{ include "citymap.image" .Values.images.redisExporter }}
           imagePullPolicy: {{ .Values.images.pullPolicy }}

@@ -1,3 +1,4 @@
+# Auto-provisions the Prometheus datasource and dashboard provider at Grafana startup.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -25,6 +26,7 @@ data:
         options:
           path: /var/lib/grafana/dashboards
 ---
+# Mounts code/observability/dashboards/citymap-overview.json directly into Grafana.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -69,10 +71,13 @@ spec:
             - name: http
               containerPort: 3000
           env:
+            # Serve Grafana under http://localhost:8080/grafana/ so it shares the local ingress.
             - name: GF_SERVER_ROOT_URL
               value: "http://localhost:8080/grafana/"
             - name: GF_SERVER_SERVE_FROM_SUB_PATH
               value: "true"
+            # Local-dev convenience: anonymous access opening directly on CityMap Reliability Overview.
+            # In production, enforce SSO/OIDC and keep Grafana internal-only (never behind public CloudFront).
             - name: GF_AUTH_ANONYMOUS_ENABLED
               value: "true"
             - name: GF_AUTH_ANONYMOUS_ORG_ROLE
@@ -81,6 +86,7 @@ spec:
               value: "true"
             - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
               value: "/var/lib/grafana/dashboards/citymap-overview.json"
+            # Disable all outbound telemetry/update checks (no external SaaS, per CONSTRAINTS.md).
             - name: GF_ANALYTICS_REPORTING_ENABLED
               value: "false"
             - name: GF_ANALYTICS_CHECK_FOR_UPDATES

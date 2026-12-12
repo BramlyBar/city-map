@@ -41,6 +41,7 @@ resource "helm_release" "ingress_nginx" {
         requests = { cpu = "100m", memory = "128Mi" }
         limits   = { cpu = "1", memory = "512Mi" }
       }
+      # Expose ingress-nginx Prometheus metrics on port 10254 for automatic pod discovery.
       metrics = {
         enabled = true
       }
@@ -60,6 +61,7 @@ locals {
   chart_checksum = sha1(join("", [for f in sort(fileset(local.chart_dir, "**")) : filesha1("${local.chart_dir}/${f}")]))
 
   observability_chart_dir = "${path.module}/../../helm/observability"
+  # Hash the local observability chart so template changes trigger a Helm upgrade.
   observability_checksum  = sha1(join("", [for f in sort(fileset(local.observability_chart_dir, "**")) : filesha1("${local.observability_chart_dir}/${f}")]))
 }
 
@@ -84,6 +86,8 @@ resource "helm_release" "citymap" {
   depends_on = [helm_release.ingress_nginx]
 }
 
+# Self-hosted, open-source Prometheus + Grafana stack (no external SaaS, per CONSTRAINTS.md).
+# Alert rules and Grafana dashboard JSON are read directly from code/observability/ as the single source of truth.
 resource "helm_release" "observability" {
   name             = "observability"
   chart            = local.observability_chart_dir

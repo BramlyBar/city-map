@@ -5,6 +5,7 @@
 #   ./scripts/reproduce.sh --resume # start an existing stopped k3d cluster
 set -euo pipefail
 
+# ANSI color helpers (set NO_COLOR=1 when piping output to plain-text logs).
 if [[ -z "${NO_COLOR:-}" ]]; then
   YELLOW=$'\033[1;33m'
   GREEN=$'\033[1;32m'
@@ -18,6 +19,7 @@ header() { echo -e "\n${YELLOW}=== $* ===${RESET}"; }
 ok()     { echo -e "${GREEN}$*${RESET}"; }
 fail()   { echo -e "${RED}FAIL: $*${RESET}" >&2; }
 
+# Print the exact failing line and command if any step exits non-zero.
 trap 'fail "reproduce.sh failed at line ${LINENO}: ${BASH_COMMAND}"' ERR
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,9 +29,11 @@ cd "${CODE_DIR}"
 MODE="${1:-clean}"
 
 if [[ "${MODE}" == "--resume" ]]; then
+  # Reuse the existing k3d cluster, PersistentVolumeClaims (seeded DB), and Terraform state.
   header "Resuming existing k3d cluster 'citymap'"
   k3d cluster start citymap
 else
+  # Remove old cluster and local Terraform state so Terraform creates every Helm release cleanly.
   header "1. Cleaning up previous cluster & local Terraform state"
   k3d cluster delete citymap 2>/dev/null || true
   rm -f deploy/terraform/local/terraform.tfstate deploy/terraform/local/terraform.tfstate.backup
@@ -44,6 +48,7 @@ else
   make seed
 fi
 
+# Block until both application pods (citymap) and observability pods (monitoring) pass readiness probes.
 header "5. Waiting for pods to become Ready"
 kubectl -n citymap wait --for=condition=Ready pod --all --timeout=120s
 kubectl -n monitoring wait --for=condition=Ready pod --all --timeout=120s

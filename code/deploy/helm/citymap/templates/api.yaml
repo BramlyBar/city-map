@@ -28,6 +28,7 @@ spec:
       labels:
         app.kubernetes.io/name: api
         {{- include "citymap.labels" . | nindent 8 }}
+      # Prometheus pod discovery scrapes internal port 9091 (not exposed by the public Service/Ingress).
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "{{ .Values.api.metricsPort }}"

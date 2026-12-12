@@ -11,7 +11,7 @@ API_TAG    := 1.4.2
 PUB_TAG    := 1.1.0
 PG_TAG     := 17-3
 
-.PHONY: help cluster images deploy seed publish traffic peak soak status destroy
+.PHONY: help cluster images deploy seed publish traffic peak soak status verify reproduce destroy
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-9s %s\n", $$1, $$2}'
@@ -51,6 +51,12 @@ soak: ## Baseline traffic for a long run (DURATION=20m)
 
 status: ## Pods, autoscaler and jobs
 	kubectl -n $(NAMESPACE) get pods,hpa,jobs -o wide
+
+verify: ## Run end-to-end verification of endpoints, alerts, Prometheus, and Grafana
+	bash scripts/verify.sh --wait-scrape
+
+reproduce: ## Rebuild the entire local cluster, deploy, and seed from scratch
+	bash scripts/reproduce.sh
 
 destroy: ## Delete the local cluster
 	k3d cluster delete $(CLUSTER)

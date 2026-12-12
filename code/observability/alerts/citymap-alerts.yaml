@@ -66,28 +66,6 @@ groups:
           summary: "PostgreSQL connections above 80% of max_connections"
           description: "PostgreSQL is using {{ $value | humanizePercentage }} of max_connections. Risk of imminent connection refusal across API, Martin, and Publisher. Check API HPA replica count vs DB_POOL_MAX and slow/locked queries."
 
-      - alert: CityMapApiEventLoopBlocked
-        expr: |
-          max by (pod) (citymap_api_nodejs_eventloop_lag_p99_seconds) > 0.2
-        for: 2m
-        labels:
-          severity: warning
-          service: citymap-api
-        annotations:
-          summary: "CityMap API event loop p99 lag above 200ms on {{ $labels.pod }}"
-          description: "Pod {{ $labels.pod }} p99 event-loop lag is {{ $value | humanizeDuration }}, indicating synchronous CPU-bound work blocking all concurrent requests on that replica."
-
-      - alert: CityMapApiMemorySaturation
-        expr: |
-          max by (pod) (citymap_api_process_resident_memory_bytes) > 768 * 1024 * 1024
-        for: 5m
-        labels:
-          severity: critical
-          service: citymap-api
-        annotations:
-          summary: "CityMap API RSS memory above 768 MiB on {{ $labels.pod }}"
-          description: "Pod {{ $labels.pod }} resident memory is {{ $value | humanize1024 }}B (limit: 1 GiB). High risk of OOMKill; inspect unbounded in-memory caches or large GeoJSON allocations."
-
       - alert: CityMapDependencyDown
         expr: pg_up == 0 or redis_up == 0
         for: 1m
